@@ -16,6 +16,9 @@ videos, Maestro's screenshots and logs, the logcat and the mock's log.
 | `flow`       |                | YAML of one flow, run instead of `flows`      |
 | `patch`      |                | Diff applied on top of `ref` before the build |
 | `api-level`  | `36`           | Android API level of the emulator             |
+| `profile`    | `Nexus 4`      | Device profile, which sets the screen         |
+| `cores`      | `2`            | CPU cores of the emulator                     |
+| `gpu`        | `swiftshader_indirect` | Rendering mode, as in `-gpu`          |
 
 The ref must have `tool/mock_x/emulator_qa.dart` and a profile manifest that
 allows plain HTTP.
