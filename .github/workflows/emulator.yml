@@ -30,6 +30,18 @@ on:
         description: Android API level of the emulator, as in sdkmanager's system-images;android-<level> (e.g. 34 for Android 14)
         required: false
         default: '36'
+      profile:
+        description: Device profile of the emulator, as listed by avdmanager list device. It sets the screen, drawn by the CPU, so a bigger one makes choppier videos
+        required: false
+        default: Nexus 4
+      cores:
+        description: CPU cores of the emulator
+        required: false
+        default: '2'
+      gpu:
+        description: Rendering mode of the emulator, as in its -gpu option
+        required: false
+        default: swiftshader_indirect
 
 permissions:
   contents: read
@@ -197,7 +209,7 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-${{ inputs.api-level }}-google_apis-x86_64-pixel_6-${{ env.EMULATOR_VERSION }}
+          key: avd-${{ inputs.api-level }}-google_apis-x86_64-${{ inputs.profile }}-${{ inputs.cores }}-${{ inputs.gpu }}-${{ env.EMULATOR_VERSION }}
 
       - name: Create the emulator snapshot
         if: steps.avd.outputs.cache-hit != 'true'
@@ -206,9 +218,10 @@ jobs:
           api-level: ${{ inputs.api-level }}
           target: google_apis
           arch: x86_64
-          profile: pixel_6
+          profile: ${{ inputs.profile }}
+          cores: ${{ inputs.cores }}
           force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu ${{ inputs.gpu }} -noaudio -no-boot-anim -camera-back none
           disable-animations: false
           script: echo "Created the emulator snapshot"
 
@@ -227,9 +240,10 @@ jobs:
           api-level: ${{ inputs.api-level }}
           target: google_apis
           arch: x86_64
-          profile: pixel_6
+          profile: ${{ inputs.profile }}
+          cores: ${{ inputs.cores }}
           force-avd-creation: false
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-snapshot-save -no-window -gpu ${{ inputs.gpu }} -noaudio -no-boot-anim -camera-back none
           disable-animations: false
           script: dart run tool/mock_x/emulator_qa.dart apk/app-profile.apk "$FLOWS" emulator-output
 
