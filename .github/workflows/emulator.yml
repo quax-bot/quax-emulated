@@ -46,11 +46,11 @@ jobs:
 
       - name: Check that the ref can run on the emulator
         run: |
-          missing=$(for file in tool/mock_x/emulator_qa.dart android/app/src/profile/AndroidManifest.xml; do
+          missing=$(for file in build.sh tool/mock_x/emulator_qa.dart android/app/src/profile/AndroidManifest.xml; do
             [ -f "$file" ] || printf '%s ' "$file"
           done)
           if [ -n "$missing" ] || ! grep -q usesCleartextTraffic android/app/src/profile/AndroidManifest.xml; then
-            echo "::error::$REPOSITORY@$REF cannot run on the emulator: it needs tool/mock_x/emulator_qa.dart and a profile manifest that allows plain HTTP (android/app/src/profile/AndroidManifest.xml). Missing: ${missing:-usesCleartextTraffic}"
+            echo "::error::$REPOSITORY@$REF cannot run on the emulator: it needs build.sh, tool/mock_x/emulator_qa.dart and a profile manifest that allows plain HTTP (android/app/src/profile/AndroidManifest.xml). Missing: ${missing:-usesCleartextTraffic}"
             exit 1
           fi
           echo "SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
@@ -93,22 +93,16 @@ jobs:
         with:
           path: apk
           # Bump the version when the build below changes
-          key: apk-v1-${{ inputs.repository }}-${{ env.SHA }}
+          key: apk-v2-${{ inputs.repository }}-${{ env.SHA }}
 
-      - name: Generate icons
+      - name: Generate the sources
         if: steps.apk.outputs.cache-hit != 'true'
-        uses: ./.github/actions/generate-icons
+        run: ./build.sh sources
 
       # A profile build, as smooth as a release one
       - name: Build a profile APK that talks to the mock of X
         if: steps.apk.outputs.cache-hit != 'true'
         run: |
-          flutter config --no-analytics
-          flutter pub get
-          dart run flutter_launcher_icons
-          dart run dart_pubspec_licenses:generate
-          dart run intl_utils:generate
-          dart run flutter_iconpicker:generate_packs --packs material
           flutter build apk --profile --no-tree-shake-icons --target-platform android-x64 \
             --dart-define=QUAX_MOCK_X=http://localhost:8787
           mkdir -p apk
