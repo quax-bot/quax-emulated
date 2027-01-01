@@ -1,0 +1,14 @@
+appId: com.teskann.quax
+---
+- extendedWaitUntil:
+    visible: "(?s).*Photo 1.*"
+    timeout: 60000
+- longPressOn:
+    text: "Save"
+    index: 0
+- tapOn: "Create new folder"
+- inputText: "Dogs"
+- tapOn: "Create"
+- extendedWaitUntil:
+    visible: "Saved to Dogs"
+    timeout: 20000

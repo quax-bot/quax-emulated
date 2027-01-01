@@ -1,0 +1,11 @@
+appId: com.teskann.quax
+---
+- extendedWaitUntil:
+    visible: "(?s).*This is a simple tweet.*"
+    timeout: 60000
+- tapOn:
+    text: "Save"
+    index: 0
+- extendedWaitUntil:
+    visible: "Remove from saved"
+    timeout: 20000

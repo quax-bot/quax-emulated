@@ -1,0 +1,17 @@
+appId: com.teskann.quax
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Saved.*"
+    timeout: 60000
+- tapOn: "Saved.*"
+- extendedWaitUntil:
+    visible: "Dogs"
+    timeout: 60000
+- tapOn: "Dogs"
+- assertVisible: "(?s).*Photo 1.*"
+- assertNotVisible: "(?s).*This is a simple tweet.*"
+- takeScreenshot: dogs
+- tapOn: "Unfiled"
+- assertVisible: "(?s).*This is a simple tweet.*"
+- takeScreenshot: unfiled
