@@ -29,8 +29,9 @@ jobs:
       fail-fast: false
       matrix:
         api-level: [36]
-        # The old version over itself is the control
-        run: [new-1, new-2, old]
+        version: [old, new]
+        gpu: [swiftshader_indirect, lavapipe]
+        attempt: [1, 2, 3]
     steps:
       - name: Clone the scripts
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -53,6 +54,14 @@ jobs:
           path: apk
           # The run that built both APKs
           run-id: 53205639190
+          github-token: ${{ github.token }}
+
+      - name: Get the filled database
+        uses: actions/download-artifact@v5
+        with:
+          name: upgrade-36-new-1
+          path: filled
+          run-id: 53209386225
           github-token: ${{ github.token }}
 
       - name: Install and set up Java
@@ -91,7 +100,7 @@ jobs:
       # The emulator runner installs the latest emulator, which may not load a snapshot made by an older one
 
       - name: Upgrade and compare
-        timeout-minutes: 12
+        timeout-minutes: 18
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: ${{ matrix.api-level }}
@@ -100,14 +109,14 @@ jobs:
           profile: Nexus 4
           cores: 2
           force-avd-creation: false
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-snapshot-save -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none
           disable-animations: false
-          script: cd quax && bash ../tools/upgrade/upgrade.sh ../apk/old.apk ../apk/$(echo ${{ matrix.run }} | cut -d- -f1).apk "$GITHUB_WORKSPACE/output"
+          script: cd quax && bash ../tools/upgrade/open-saved.sh ../apk/${{ matrix.version }}.apk ../filled/before.db "$GITHUB_WORKSPACE/output"
 
       - name: Archive the output
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          name: upgrade-${{ matrix.api-level }}-${{ matrix.run }}
+          name: saved-${{ matrix.version }}-${{ matrix.gpu }}-${{ matrix.attempt }}
           path: output
           include-hidden-files: true

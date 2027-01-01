@@ -1,0 +1,17 @@
+appId: com.teskann.quax
+---
+- repeat:
+    times: 8
+    commands:
+      - launchApp
+      - extendedWaitUntil:
+          visible: "Saved.*"
+          timeout: 60000
+      - tapOn: "Saved.*"
+      - extendedWaitUntil:
+          visible: "Dogs"
+          timeout: 60000
+      - tapOn: "Dogs"
+      - assertVisible: "(?s).*Photo 1.*"
+      - tapOn: "Unfiled"
+      - assertVisible: "(?s).*This is a simple tweet.*"
