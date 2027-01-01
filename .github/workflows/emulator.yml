@@ -15,63 +15,14 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 env:
   MAESTRO_VERSION: 2.10.0
   MAESTRO_CLI_NO_ANALYTICS: true
 
 jobs:
-  # Both in one job: they share its debug key, as an upgrade needs the same signature
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - name: Clone QuaX before
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with:
-          repository: Teskann/QuaX
-          ref: ${{ inputs.ref }}
-          persist-credentials: false
-          path: old
-
-      - name: Clone QuaX after
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with:
-          repository: quax-bot/quax-fork
-          ref: ${{ inputs.flows }}
-          persist-credentials: false
-          path: new
-
-      - name: Install and set up Java
-        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
-        with:
-          distribution: 'zulu'
-          java-version: '25.x'
-          cache: gradle
-
-      - name: Install and set up Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with:
-          flutter-version-file: new/.fvmrc
-          cache: true
-
-      - name: Build both APKs
-        run: |
-          mkdir apk
-          for version in old new; do
-            (cd $version && ./build.sh sources && flutter build apk --profile --no-tree-shake-icons \
-              --target-platform android-x64 --dart-define=QUAX_MOCK_X=http://localhost:8787)
-            cp $version/build/app/outputs/flutter-apk/app-profile.apk apk/$version.apk
-          done
-
-      - name: Share the APKs
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        with:
-          name: apk
-          path: apk
-
   upgrade:
-    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -98,6 +49,9 @@ jobs:
         with:
           name: apk
           path: apk
+          # The run that built both APKs
+          run-id: 53205639190
+          github-token: ${{ github.token }}
 
       - name: Install and set up Java
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0

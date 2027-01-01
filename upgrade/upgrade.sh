@@ -12,8 +12,15 @@ flow() { maestro test --debug-output "$out/maestro-$1" "$here/$1.yaml"; }
 pull_database() {
   adb shell am force-stop "$package"
   sleep 2
+  local files
+  files=$(adb shell run-as "$package" ls -l databases)
+  echo "$files"
   adb exec-out run-as "$package" cat databases/quax.db > "$1"
-  adb exec-out run-as "$package" sh -c "'cat databases/quax.db-wal 2>/dev/null || true'" > "$1-wal"
+  # Holds what is not yet in the main file
+  if grep -q 'quax.db-wal' <<< "$files"; then
+    adb exec-out run-as "$package" cat databases/quax.db-wal > "$1-wal"
+  fi
+  ls -l "$1"*
 }
 trap 'adb logcat -d > "$out/logcat.txt" || true; adb exec-out screencap -p > "$out/last-screen.png" || true' EXIT
 
@@ -21,6 +28,8 @@ echo "Android $(adb shell getprop ro.build.version.release), SQLite $(adb shell 
 dart run tool/mock_x/server.dart > "$out/mock_x.log" 2>&1 &
 server=$!
 adb shell settings put global hide_error_dialogs 1
+# It crashes on Android 7, and its dialog covers the app
+adb shell pm disable-user com.google.android.apps.messaging || true
 adb reverse tcp:8787 tcp:8787
 
 adb install -r "$old"

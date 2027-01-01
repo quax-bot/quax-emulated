@@ -1,5 +1,10 @@
 appId: com.teskann.quax
 ---
+- runFlow:
+    when:
+      visible: "Close app"
+    commands:
+      - tapOn: "Close app"
 - extendedWaitUntil:
     visible: "(?s).*This is a simple tweet.*"
     timeout: 60000
