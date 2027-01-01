@@ -22,7 +22,9 @@ pull_database() {
   fi
   ls -l "$1"*
 }
-trap 'adb logcat -d > "$out/logcat.txt" || true; adb exec-out screencap -p > "$out/last-screen.png" || true' EXIT
+# Written as it goes, as the emulator may die. Without it, adb would wait for it forever
+adb logcat > "$out/logcat.txt" &
+trap 'free -m; sudo dmesg | tail -15; timeout 20 adb exec-out screencap -p > "$out/last-screen.png" || true' EXIT
 
 echo "Android $(adb shell getprop ro.build.version.release), SQLite $(adb shell sqlite3 --version 2>/dev/null | cut -c1-20 || echo unknown)"
 dart run tool/mock_x/server.dart > "$out/mock_x.log" 2>&1 &
@@ -54,7 +56,12 @@ adb push "$out/before.db" /data/local/tmp/quax.db
 adb shell "cat /data/local/tmp/quax.db | run-as $package sh -c 'cat > databases/quax.db && rm -f databases/quax.db-wal databases/quax.db-shm'"
 
 adb install -r "$new"
+flow launch
+if [ "$new" != "$old" ]; then
+  pull_database "$out/after.db"
+  python3 "$here/database.py" compare "$out/before.db" "$out/after.db"
+fi
+free -m
+adb shell dumpsys meminfo "$package" | grep -E "TOTAL|Graphics" || true
 flow after
-pull_database "$out/after.db"
 kill $server
-python3 "$here/database.py" compare "$out/before.db" "$out/after.db"

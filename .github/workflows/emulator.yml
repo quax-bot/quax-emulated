@@ -28,7 +28,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api-level: [24, 36]
+        api-level: [36]
+        # The old version over itself is the control
+        run: [new-1, new-2, old]
     steps:
       - name: Clone the scripts
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -89,6 +91,7 @@ jobs:
       # The emulator runner installs the latest emulator, which may not load a snapshot made by an older one
 
       - name: Upgrade and compare
+        timeout-minutes: 12
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: ${{ matrix.api-level }}
@@ -99,12 +102,12 @@ jobs:
           force-avd-creation: false
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: false
-          script: cd quax && bash ../tools/upgrade/upgrade.sh ../apk/old.apk ../apk/new.apk "$GITHUB_WORKSPACE/output"
+          script: cd quax && bash ../tools/upgrade/upgrade.sh ../apk/old.apk ../apk/$(echo ${{ matrix.run }} | cut -d- -f1).apk "$GITHUB_WORKSPACE/output"
 
       - name: Archive the output
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          name: upgrade-${{ matrix.api-level }}
+          name: upgrade-${{ matrix.api-level }}-${{ matrix.run }}
           path: output
           include-hidden-files: true

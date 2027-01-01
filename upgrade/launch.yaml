@@ -1,0 +1,6 @@
+appId: com.teskann.quax
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Saved.*"
+    timeout: 60000
